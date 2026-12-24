@@ -6,6 +6,33 @@ Atelier is a full-stack web app (installable as a PWA). You photograph your clot
 
 Everything runs **on your own computer and costs nothing**. There are no paid APIs and no API keys. Your photos never go to a cloud AI.
 
+![A walkthrough of Atelier: Today's outfit, the wardrobe, the AI stylist, the weekly planner and smart shopping](docs/media/walkthrough.gif)
+
+<sub>A 30-second walkthrough ([MP4 version](docs/media/walkthrough.mp4)). All screenshots use the built-in **sample wardrobe** (illustrations, labelled "Sample"), not real photos.</sub>
+
+## Screenshots
+
+| Today's outfit | My Wardrobe |
+|---|---|
+| ![Today page with the weather, an outfit board and why the outfit works](docs/media/today.png) | ![Wardrobe gallery with category tabs, search, filters and sort](docs/media/wardrobe.png) |
+| **AI Stylist** | **Outfit details** |
+| ![Stylist form with occasion, must-include item, formality, styles and colours](docs/media/stylist.png) | ![An outfit with its palette, why it works, styling tips and alternatives](docs/media/outfit-detail.png) |
+| **Weekly planner** | **Smart shopping** |
+| ![Planner showing a week of outfits with swap, save and wore-it buttons](docs/media/planner.png) | ![Shopping suggestions ranked by how many new outfits each piece unlocks](docs/media/shopping.png) |
+| **AI chat** | **Fashion inspiration** |
+| ![Chat answering a dinner-date question with outfits from the wardrobe](docs/media/chat.png) | ![Inspiration page for uploading or pasting looks to recreate](docs/media/inspiration.png) |
+
+<p align="center">
+  <img src="docs/media/mobile-today.png" width="260" alt="Today page on a phone with the bottom navigation bar">
+  &nbsp;&nbsp;
+  <img src="docs/media/mobile-wardrobe.png" width="260" alt="Wardrobe page on a phone">
+  <br><sub>On a phone (installable as an app)</sub>
+</p>
+
+<sub>To refresh these after a UI change: run `npm run build`, start it with `node node_modules/next/dist/bin/next start --port 3101` (a production build has no dev-mode badge), then run `node scripts/capture-readme.mjs http://localhost:3101`. It uses a temporary demo account and deletes it afterwards.</sub>
+
+## Features
+
 | | |
 |---|---|
 | **Today** | A daily outfit for the local weather and your plans, with "Generate another", "Surprise me" and no repeats |
