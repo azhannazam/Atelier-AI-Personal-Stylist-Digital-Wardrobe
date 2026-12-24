@@ -233,6 +233,28 @@ export function serializeOutfit(o: OutfitWithItems) {
 }
 export type OutfitDTO = ReturnType<typeof serializeOutfit>;
 
+/**
+ * After a saved outfit is edited (swap or improve), the edited version takes its place in the
+ * saved list: the original is unsaved and the edited outfit is saved. The original record is kept,
+ * so planner entries and wear history that point at it still work.
+ *
+ * Returns the id of the outfit to show. That's usually `edited`, but if the edited combination is
+ * already another saved outfit, that one is returned instead of saving a duplicate.
+ * Safe under concurrent edits: only the request that actually unsaves the original carries the
+ * saved state over, so two edits at once can't leave two saved versions.
+ */
+export async function carrySavedState(userId: string, original: { id: string; saved: boolean }, edited: { id: string; signature: string }): Promise<string> {
+  if (!original.saved || original.id === edited.id) return edited.id;
+  return db.$transaction(async (tx) => {
+    const unsaved = await tx.outfit.updateMany({ where: { id: original.id, userId, saved: true }, data: { saved: false } });
+    if (unsaved.count === 0) return edited.id; // another edit already took over the saved slot
+    const existing = await tx.outfit.findFirst({ where: { userId, signature: edited.signature, saved: true, id: { not: edited.id } }, select: { id: true } });
+    if (existing) return existing.id;
+    await tx.outfit.updateMany({ where: { id: edited.id, userId }, data: { saved: true } });
+    return edited.id;
+  });
+}
+
 export async function getOwnedOutfit(userId: string, id: string) {
   return db.outfit.findFirst({ where: { id, userId }, include: { items: { include: { item: true }, orderBy: { position: "asc" } } } });
 }

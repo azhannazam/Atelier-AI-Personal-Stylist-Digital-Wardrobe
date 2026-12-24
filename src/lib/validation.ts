@@ -42,6 +42,11 @@ export const profileSchema = z.object({
 }).refine((p) => p.budgetMin == null || p.budgetMax == null || p.budgetMin <= p.budgetMax, { message: "Budget minimum must be below maximum", path: ["budgetMax"] })
   .refine((p) => !p.favoriteColors.some((c) => p.dislikedColors.includes(c)), { message: "A colour can't be both a favourite and disliked", path: ["dislikedColors"] });
 
+/** Confirm several reviewed items at once (ids are database ids; at most one upload batch). */
+export const bulkConfirmSchema = z.object({
+  ids: z.array(z.string().regex(/^[a-z0-9]{10,40}$/i, "Invalid item id")).min(1, "Select at least one item.").max(200, "Confirm at most 200 items at a time."),
+});
+
 export const itemUpdateSchema = z.object({
   name: shortText(100).min(1, "Give the item a name."),
   categoryId: z.enum(CATEGORY_IDS as [string, ...string[]]),

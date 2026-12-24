@@ -84,7 +84,7 @@ Status: ✅ done and verified · 🟡 done with a noted limitation · ⏳ not st
 
 ## Browser test suite (Playwright) ✅
 
-- 26 end-to-end tests in `e2e/` covering sign-up and onboarding, wardrobe, Today, the stylist, planner, shopping, inspiration, chat, settings and the mobile layout (see ENVIRONMENT_SETUP §5). `npm run test:e2e` builds and runs them against a fresh server on port 3102 with the AI off.
+- 28 end-to-end tests in `e2e/` covering sign-up and onboarding, wardrobe, Today, the stylist, planner, shopping, inspiration, chat, settings and the mobile layout (see ENVIRONMENT_SETUP §5). `npm run test:e2e` builds and runs them against a fresh server on port 3102 with the AI off.
 - Every test uses its own throwaway `e2e-…@example.com` account, deleted afterwards. A global teardown also removes any account a crashed run left behind.
 - Any 5xx response or uncaught page error fails the test.
 - App changes found along the way:
@@ -111,6 +111,31 @@ Status: ✅ done and verified · 🟡 done with a noted limitation · ⏳ not st
     - A chat test that runs when the AI is on.
   - **Not done:** background-removal upload in the browser tests (the test server turns it off for repeatable runs). Day-boundary flakiness if a run crosses midnight.
   - **After fixes:** 25 passed and 1 skipped (the AI-on chat test) on 2 runs, plus a stress run of 75/75 (`--repeat-each=3 --workers=4`). No leftover accounts.
+
+## Saved edits and bulk confirm ✅
+
+- **Edited outfits stay saved.**
+  - Swapping a piece, trying an alternative or using Improve on a saved outfit saves the new version in place of the original. The original record is kept for planner days and history.
+  - This is done atomically, so two edits at once can't leave two saved versions.
+  - If the result matches an outfit that's already saved, that one is shown rather than a duplicate.
+  - The page address always follows the outfit being shown.
+- **Confirm several items at once.**
+  - Checkboxes with "Select all" and "Confirm selected (n)" appear on the upload page and in the wardrobe's "Needs review" view.
+  - They're backed by `POST /api/items/confirm`, which only changes the caller's own items that are waiting for review (max 200).
+  - Items confirmed elsewhere in the meantime are refreshed, with an honest message.
+  - An "All caught up" message appears when nothing is left to review.
+  - Checkboxes have 44 px tap targets on phones.
+- **Independent QA:**
+  - **Medium (fixed):** swapping back to the original combination left the address on the old version, so after a reload the edit looked lost.
+  - **Low (fixed):**
+    - concurrent edits could leave two saved versions;
+    - an edit could duplicate an existing saved outfit;
+    - a stale "0 items confirmed" success message;
+    - item checkboxes stayed active while confirming;
+    - a misleading "Nothing matches" message after the last review;
+    - small tap targets.
+  - **Verified working:** API validation (other users' ids, duplicates, empty lists, more than 200 ids, malformed ids, CSRF, signed out); keyboard use and labels; mobile layout; planner and history after edits; liked originals; unsaved outfits stay unsaved.
+  - **After fixes:** e2e 27 passed and 1 skipped on 2 runs; stress run 54/54; unit tests 39/39.
 
 ## Remaining and future work
 

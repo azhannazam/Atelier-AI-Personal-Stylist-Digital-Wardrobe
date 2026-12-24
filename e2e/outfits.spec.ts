@@ -95,14 +95,37 @@ test.describe("Outfits", () => {
     await dialog.getByRole("button", { name: /^Swap in / }).first().click();
     await expect(dialog).toBeHidden();
 
-    // A swap is saved as a new, edited outfit; the saved original is left as it was.
+    // The edited version takes the original's place in Saved outfits; the original record is kept.
     await expect(page).not.toHaveURL(new RegExp(`/outfits/${outfits[0].id}$`));
     const editedId = page.url().split("/outfits/")[1];
     const edited = await apiGet<{ outfit: OutfitDTO }>(page.request, `/api/outfits/${editedId}`);
     expect(edited.outfit.items.map((i) => i.id).sort().join(",")).not.toBe(before.join(","));
+    expect(edited.outfit.saved, "edited outfit stays saved").toBe(true);
+    await expect(page.getByRole("button", { name: /^Saved$/ })).toBeVisible();
     const original = await apiGet<{ outfit: OutfitDTO }>(page.request, `/api/outfits/${outfits[0].id}`);
     expect(original.outfit.items.map((i) => i.id).sort()).toEqual(before);
-    expect(original.outfit.saved).toBe(true);
+    expect(original.outfit.saved).toBe(false);
+    const savedNow = await apiGet<{ outfits: OutfitDTO[] }>(page.request, "/api/outfits?saved=1");
+    expect(savedNow.outfits.map((x) => x.id)).toEqual([editedId]);
+
+    // Swapping the piece back returns to the original combination: the address follows the
+    // outfit being shown, it's still saved after a reload, and no duplicate is saved.
+    const removed = outfits[0].items.find((i) => !edited.outfit.items.some((e) => e.id === i.id))!;
+    const added = edited.outfit.items.find((i) => !outfits[0].items.some((e) => e.id === i.id))!;
+    await page.getByRole("button", { name: /Swap item/ }).click();
+    await dialog.getByRole("button", { name: `Replace ${added.name}` }).click();
+    await expect(dialog.getByText("Finding options…")).toHaveCount(0);
+    await dialog.getByRole("button", { name: `Swap in ${removed.name}` }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page).not.toHaveURL(new RegExp(`/outfits/${editedId}$`));
+    const backId = page.url().split("/outfits/")[1];
+    const back = await apiGet<{ outfit: OutfitDTO }>(page.request, `/api/outfits/${backId}`);
+    expect(back.outfit.items.map((i) => i.id).sort()).toEqual(before);
+    expect(back.outfit.saved).toBe(true);
+    await page.reload();
+    await expect(page.getByRole("button", { name: /^Saved$/ })).toBeVisible();
+    const savedAfterBack = await apiGet<{ outfits: OutfitDTO[] }>(page.request, "/api/outfits?saved=1");
+    expect(savedAfterBack.outfits.map((x) => x.id)).toEqual([backId]);
 
     // Improve: either a changed outfit with "What changed", or an honest "no better version".
     const improved = page.waitForResponse((r) => /\/api\/outfits\/[^/]+\/improve$/.test(r.url()));
@@ -111,8 +134,13 @@ test.describe("Outfits", () => {
     const res = await improved;
     expect(res.status()).toBe(200);
     const body = (await res.json()) as { changes: string[]; message?: string };
-    if (body.changes.length) await expect(page.getByText("What changed")).toBeVisible();
-    else expect(body.message ?? "").not.toBe("");
+    if (body.changes.length) {
+      await expect(page.getByText("What changed")).toBeVisible();
+      // Improving a saved outfit keeps it saved too.
+      const afterImprove = await apiGet<{ outfits: OutfitDTO[] }>(page.request, "/api/outfits?saved=1");
+      expect(afterImprove.outfits).toHaveLength(1);
+      expect(afterImprove.outfits[0].id).toBe((body as unknown as { outfit: OutfitDTO }).outfit.id);
+    } else expect(body.message ?? "").not.toBe("");
   });
 
   test("another user's outfit can't be opened", async ({ page, browser, baseURL, user }) => {

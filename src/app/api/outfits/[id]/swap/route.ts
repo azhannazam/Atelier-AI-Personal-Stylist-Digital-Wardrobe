@@ -5,7 +5,7 @@ import { evaluate } from "@/lib/fashion/generator";
 import { roleForCategory } from "@/lib/fashion/taxonomy";
 import { learnFromFeedback } from "@/lib/stylist";
 import { swapSchema } from "@/lib/validation";
-import { getOwnedOutfit, loadStyleContext, loadWardrobe, persistOutfit, serializeOutfit, toEngineItem } from "@/lib/wardrobe";
+import { carrySavedState, getOwnedOutfit, loadStyleContext, loadWardrobe, persistOutfit, serializeOutfit, toEngineItem } from "@/lib/wardrobe";
 
 /** Replace (or remove, when withId is omitted) one piece and re-score the outfit. */
 export const POST = route<{ id: string }>(async (req, { params }) => {
@@ -26,7 +26,9 @@ export const POST = route<{ id: string }>(async (req, { params }) => {
   const ctxStored = (o.context ?? {}) as { weather?: never };
   const ctx = await loadStyleContext(user.id, { occasion: o.occasion, styles: o.styles, weather: ctxStored.weather ?? null });
   const g = evaluate(next, ctx, items);
-  const saved = await persistOutfit(user.id, g, { source: "engine:edited", occasion: o.occasion, weather: ctxStored.weather ?? null });
+  const created = await persistOutfit(user.id, g, { source: "engine:edited", occasion: o.occasion, weather: ctxStored.weather ?? null });
+  const shownId = await carrySavedState(user.id, o, created);
+  const saved = (await getOwnedOutfit(user.id, shownId))!;
   await learnFromFeedback(user.id, { type: "replace", itemIds: next.map((i) => i.id), coreItemIds: next.filter((i) => ["tops", "bottoms", "shoes", "outerwear"].includes(i.category)).map((i) => i.id), removedId: replaceId, addedId: withId });
   return { outfit: serializeOutfit(saved), previousScore: Math.round(o.score) };
 });

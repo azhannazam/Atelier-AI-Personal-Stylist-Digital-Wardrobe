@@ -32,7 +32,7 @@ Status legend: ✅ built and tested · 🟡 built with a known limitation · ⏳
 - Add items with the camera (`capture="environment"`), from the gallery, or several at once. Uploads are processed one by one; files added during a batch join the queue.
 - Optional background removal through the local `ai-service` (rembg). Without it, the photo is kept as it is.
 - AI recognition with the local vision model fills in: category, item type, primary and secondary colours, pattern, material, fit, styles, seasons, formality and warmth. The primary colour is **measured from the pixels** (CIEDE2000 nearest named colour), not guessed by the model.
-- Every field can be edited. New uploads start with the status "review" so the user confirms what the AI detected. Photos the model couldn't identify are flagged clearly.
+- Every field can be edited. New uploads start with the status "review" so the user confirms what the AI detected: one at a time from the editor, or several at once by ticking items (or "Select all") and pressing "Confirm selected", on the upload page and in the wardrobe's "Needs review" view. Photos the model couldn't identify are flagged clearly.
 - 8 categories: Tops, Bottoms, Outerwear, Shoes, Accessories, Headwear, Eyewear, Bags, with 70+ item types. These include modest and Malaysian garments: tunic, abaya, baju kurung, baju Melayu and hijab/tudung.
 - Gallery with category tabs, filters, search, and sort (newest, oldest, name, colour, most formal, most worn, least worn).
 - Item detail shows wear count, last worn date, outfits the item appears in, archive and delete. Deleting an item deletes its files.
@@ -42,7 +42,7 @@ Status legend: ✅ built and tested · 🟡 built with a known limitation · ⏳
 - Inputs: up to 3 styles (17 available), occasion (12), weather (current location, a typed place, or none), colour preference, must-include items.
 - Styles: Old Money, Minimalist, Streetwear, Smart Casual, Business Casual, Formal, Casual, Korean Fashion, Modest, Japanese Minimalist, Quiet Luxury, Vintage, Sporty, Techwear, Preppy, Normcore, Gorpcore.
 - Each outfit shows: a name, the item images on a flat-lay **outfit board**, the colour palette, a 0–100 match score with breakdown, "why it works", watch-outs, styling tips and alternatives for each piece.
-- Actions: like, dislike (removes the outfit and teaches the engine), save, replace a piece (with ranked candidates), Improve (better, more formal, more casual, more expensive-looking, more minimalist, more colourful), alternatives, and optional AI-written notes.
+- Actions: like, dislike (removes the outfit and teaches the engine), save, replace a piece (with ranked candidates), Improve (better, more formal, more casual, more expensive-looking, more minimalist, more colourful), alternatives, and optional AI-written notes. Editing a saved outfit (swap, alternative, Improve) creates the new version as a saved outfit in place of the original; the original record is kept for planner days and history that use it.
 - The outfit board is clearly **not a virtual try-on**: it never shows a person or a body.
 
 ### C. Today's Outfit ✅

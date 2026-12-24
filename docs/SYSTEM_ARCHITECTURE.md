@@ -125,6 +125,7 @@ All endpoints return JSON. Errors look like `{ "error": "message" }` with 400, 4
 | `/api/items` | GET, POST | List (filters, search, sort, pagination) · upload with recognition |
 | `/api/items/[id]` · `/reanalyze` | GET, PATCH, DELETE · POST | Item CRUD · run recognition again |
 | `/api/items/sample` | POST, DELETE | Add or remove labelled sample items |
+| `/api/items/confirm` | POST | Confirm several reviewed items at once (`{ ids }`, max 200; only the caller's own items in "review" change) |
 | `/api/images/[...path]` | GET | Authenticated private image serving |
 | `/api/illustration` | GET | SVG illustration for samples and shopping (not product photos) |
 | `/api/outfits` · `/generate` | GET · POST | Saved and recent outfits · generate |

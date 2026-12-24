@@ -1,8 +1,9 @@
 "use client";
-import { BarChart3, Plus, Search, Shirt, SlidersHorizontal, X } from "lucide-react";
+import { BarChart3, CheckCircle2, Plus, Search, Shirt, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
+import { BulkConfirmBar, confirmMessage } from "@/components/bulk-confirm-bar";
 import { ItemCard } from "@/components/item-card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -33,6 +34,8 @@ export function WardrobeView() {
   const [data, setData] = React.useState<ListResponse | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [busy, setBusy] = React.useState(false);
+  const [selected, setSelected] = React.useState<Set<string>>(new Set());
+  const [confirming, setConfirming] = React.useState(false);
 
   React.useEffect(() => {
     const t = setTimeout(() => setDebouncedQ(q), 250);
@@ -62,6 +65,26 @@ export function WardrobeView() {
   const total = data ? Object.values(data.counts).reduce((a, b) => a + b, 0) : 0;
   const activeFilters = [color, style, season, status].filter(Boolean).length;
   const hasSample = (data?.sampleCount ?? 0) > 0;
+  // In the "Needs review" view, items can be ticked and confirmed together.
+  const reviewMode = status === "review";
+  const reviewable = reviewMode && data ? data.items.filter((i) => i.status === "review") : [];
+  const selectedIds = reviewable.filter((i) => selected.has(i.id)).map((i) => i.id);
+
+  async function confirmSelected() {
+    if (!selectedIds.length) return;
+    setConfirming(true);
+    try {
+      const r = await api<{ confirmed: string[] }>("/api/items/confirm", { body: { ids: selectedIds } });
+      setSelected(new Set());
+      const msg = confirmMessage(r.confirmed.length, selectedIds.length);
+      toast(msg.text, msg.tone);
+      await load();
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setConfirming(false);
+    }
+  }
 
   async function loadSample() {
     setBusy(true);
@@ -85,7 +108,7 @@ export function WardrobeView() {
     <div>
       {data && data.needsReview > 0 && status !== "review" && (
         <Notice tone="warning" className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <span><strong className="font-medium">{data.needsReview} item{data.needsReview > 1 ? "s" : ""} waiting for review.</strong> Check what the AI detected — the stylist only uses confirmed items.</span>
+          <span><strong className="font-medium">{data.needsReview} item{data.needsReview > 1 ? "s" : ""} waiting for review.</strong> Check what the AI detected, then confirm them one by one or all together — the stylist only uses confirmed items.</span>
           <Button size="sm" variant="secondary" onClick={() => setStatus("review")}>Review now</Button>
         </Notice>
       )}
@@ -147,9 +170,27 @@ export function WardrobeView() {
           {Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} className="aspect-[4/5]" />)}
         </div>
       ) : data && data.items.length ? (
-        <div className={cn("grid grid-cols-2 gap-x-4 gap-y-6 transition-opacity sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5", loading && "opacity-60")}>
-          {data.items.map((item) => <ItemCard key={item.id} item={item} />)}
-        </div>
+        <>
+          {reviewable.length > 0 && (
+            <BulkConfirmBar
+              className="mb-5"
+              total={reviewable.length}
+              selected={selectedIds.length}
+              onToggleAll={(all) => setSelected(all ? new Set(reviewable.map((i) => i.id)) : new Set())}
+              onConfirm={confirmSelected}
+              busy={confirming}
+            />
+          )}
+          <div className={cn("grid grid-cols-2 gap-x-4 gap-y-6 transition-opacity sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5", loading && "opacity-60")}>
+            {data.items.map((item) =>
+              reviewMode && item.status === "review" ? (
+                <ItemCard key={item.id} item={item} selected={selected.has(item.id)} selectDisabled={confirming} onSelect={(v) => setSelected((s) => { const n = new Set(s); if (v) n.add(item.id); else n.delete(item.id); return n; })} />
+              ) : (
+                <ItemCard key={item.id} item={item} />
+              ),
+            )}
+          </div>
+        </>
       ) : total === 0 ? (
         <EmptyState
           icon={<Shirt className="h-7 w-7" strokeWidth={1.5} />}
@@ -161,6 +202,13 @@ export function WardrobeView() {
               <Button variant="ghost" onClick={loadSample} loading={busy}>Try with a sample wardrobe</Button>
             </div>
           }
+        />
+      ) : reviewMode && data?.needsReview === 0 ? (
+        <EmptyState
+          icon={<CheckCircle2 className="h-7 w-7" strokeWidth={1.5} />}
+          title="All caught up"
+          description="Every item has been reviewed, so your stylist can use your whole wardrobe."
+          action={<Button variant="secondary" onClick={() => setStatus("")}>Show all items</Button>}
         />
       ) : (
         <EmptyState title="Nothing matches" description="Try a different search or clear the filters." action={<Button variant="secondary" onClick={() => { setQ(""); setColor(""); setStyle(""); setSeason(""); setStatus(""); setCategory("all"); }}>Reset</Button>} />

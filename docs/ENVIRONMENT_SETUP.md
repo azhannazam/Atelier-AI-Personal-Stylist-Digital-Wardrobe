@@ -98,7 +98,7 @@ There are no secret API keys. `.env` holds only local connection settings and mu
 npm test             # Vitest: engine, colour science, taxonomy, retailers, recreate (39 tests)
 npm run typecheck    # tsc --noEmit (strict)
 npm run build        # production build, should finish with 0 warnings
-npm run test:e2e     # build, then Playwright browser tests of the main flows (26 tests)
+npm run test:e2e     # build, then Playwright browser tests of the main flows (28 tests)
 ```
 
 ### Browser tests (Playwright)
@@ -108,8 +108,8 @@ npm run test:e2e     # build, then Playwright browser tests of the main flows (2
 | Area | What's checked |
 |---|---|
 | Sign-up and sign-in | Sign-up → onboarding (choices saved) → upload page; signed-out redirects; wrong password rejected; sign out; cross-site API writes refused (CSRF) |
-| Wardrobe | Sample wardrobe from the empty state; category tabs and search; photo upload → review → confirm → edit → delete, and the photo is served back; non-images rejected (415) |
-| Outfits | Today's outfit with explanation; "Generate Another" and "Surprise Me" show a different outfit; Dislike replaces it; Wear today logs history; stylist generate → like → save → saved list → swap a piece (saved as a new outfit, original kept) → Improve; other users' outfits return 404 |
+| Wardrobe | Sample wardrobe from the empty state; category tabs and search; photo upload → review → confirm → edit → delete, and the photo is served back; non-images rejected (415); several uploads selected and confirmed together (some, then Select all in the review view); bulk confirm ignores other users' items |
+| Outfits | Today's outfit with explanation; "Generate Another" and "Surprise Me" show a different outfit; Dislike replaces it; Wear today logs history; stylist generate → like → save → saved list → swap a piece (the edited version stays saved and replaces the original in Saved outfits) → Improve (still saved); other users' outfits return 404 |
 | Planner | Plan the whole week (7/7, no back-to-back repeats); mark worn → history; re-planning asks first and "Fill only empty days" keeps existing outfits |
 | Shopping | Ranked by outfits unlocked; one "Best next buy"; no invented prices; labelled illustrations; HTTPS links in a new tab without tracking; category filter; budget from the profile shown |
 | Inspiration | Search shortcuts open the real sites; style guide → recreate with "not an exact copy" disclaimer; "use only my wardrobe" re-runs and drops shopping suggestions |

@@ -8,7 +8,8 @@ export function OutfitDetail({ outfit }: { outfit: OutfitDTO }) {
     <OutfitCard
       outfit={outfit}
       onChange={(o) => {
-        if (o.id !== outfit.id && window.location.pathname !== `/outfits/${o.id}`) window.history.replaceState(null, "", `/outfits/${o.id}`);
+        // Keep the address on the version being shown (edits can create or switch outfits).
+        if (window.location.pathname !== `/outfits/${o.id}`) window.history.replaceState(null, "", `/outfits/${o.id}`);
       }}
     />
   );

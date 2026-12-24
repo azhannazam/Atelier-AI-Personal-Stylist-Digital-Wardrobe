@@ -2,10 +2,12 @@
 import { Camera, CheckCircle2, Cpu, ImageOff, ImagePlus, Loader2, Scissors, XCircle } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
+import { BulkConfirmBar, SelectBox, confirmMessage } from "@/components/bulk-confirm-bar";
 import { ItemEditor } from "@/components/item-editor";
 import { ItemImage } from "@/components/item-image";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Notice } from "@/components/ui/misc";
+import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/client";
 import { categoryLabel, colorLabel, subLabel } from "@/lib/fashion/labels";
 import type { ItemDTO } from "@/lib/wardrobe";
@@ -46,6 +48,9 @@ export function UploadPanel({ welcome }: { welcome?: boolean }) {
   const [queue, setQueue] = React.useState<QueueEntry[]>([]);
   const [openKey, setOpenKey] = React.useState<string | null>(null);
   const [dragging, setDragging] = React.useState(false);
+  const [selected, setSelected] = React.useState<Set<string>>(new Set());
+  const [confirming, setConfirming] = React.useState(false);
+  const toast = useToast();
   const running = React.useRef(false);
   const cameraRef = React.useRef<HTMLInputElement>(null);
   const galleryRef = React.useRef<HTMLInputElement>(null);
@@ -96,6 +101,44 @@ export function UploadPanel({ welcome }: { welcome?: boolean }) {
 
   const doneCount = queue.filter((e) => e.state === "done").length;
   const pendingCount = queue.filter((e) => e.state === "queued" || e.state === "uploading").length;
+  // Items that finished uploading and still wait for the user's OK.
+  const reviewable = queue.filter((e) => e.state === "done" && e.item && e.item.status === "review");
+  const selectedReviewable = reviewable.filter((e) => selected.has(e.key));
+
+  const toggle = (key: string, on: boolean) =>
+    setSelected((s) => { const n = new Set(s); if (on) n.add(key); else n.delete(key); return n; });
+
+  async function confirmSelected() {
+    const picks = selectedReviewable.filter((e) => e.item);
+    if (!picks.length) return;
+    setConfirming(true);
+    try {
+      const r = await api<{ confirmed: string[] }>("/api/items/confirm", { body: { ids: picks.map((e) => e.item!.id) } });
+      const ok = new Set(r.confirmed);
+      // Items not confirmed here were changed elsewhere (confirmed in another tab, or deleted):
+      // fetch their current state so the list doesn't keep showing them as waiting.
+      const stale = picks.filter((e) => !ok.has(e.item!.id));
+      const fresh = new Map<string, ItemDTO | null>();
+      await Promise.all(stale.map(async (e) => {
+        try { fresh.set(e.key, (await api<{ item: ItemDTO }>(`/api/items/${e.item!.id}`)).item); } catch { fresh.set(e.key, null); }
+      }));
+      setQueue((q) => q
+        .filter((e) => fresh.get(e.key) !== null)
+        .map((e) => {
+          if (e.item && ok.has(e.item.id)) return { ...e, item: { ...e.item, status: "ready" } };
+          const f = fresh.get(e.key);
+          return f ? { ...e, item: f } : e;
+        }));
+      setSelected((s) => { const n = new Set(s); for (const e of picks) n.delete(e.key); return n; });
+      if (openKey && picks.some((e) => e.key === openKey)) setOpenKey(null);
+      const msg = confirmMessage(r.confirmed.length, picks.length);
+      toast(msg.text, msg.tone);
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setConfirming(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -145,10 +188,23 @@ export function UploadPanel({ welcome }: { welcome?: boolean }) {
             <h2 className="font-display text-2xl">This session</h2>
             <p className="text-sm text-muted">{pendingCount ? `Analysing ${pendingCount} photo${pendingCount > 1 ? "s" : ""}…` : `${doneCount} added`}</p>
           </div>
+          {reviewable.length > 0 && (
+            <BulkConfirmBar
+              className="mb-3"
+              total={reviewable.length}
+              selected={selectedReviewable.length}
+              onToggleAll={(all) => setSelected(all ? new Set(reviewable.map((e) => e.key)) : new Set())}
+              onConfirm={confirmSelected}
+              busy={confirming}
+            />
+          )}
           <ul className="space-y-3">
             {queue.map((e) => (
               <li key={e.key} className="animate-fade-up overflow-hidden rounded-2xl border border-line bg-paper">
                 <div className="flex items-center gap-4 p-3">
+                  {e.state === "done" && e.item?.status === "review" && (
+                    <SelectBox checked={selected.has(e.key)} onChange={(v) => toggle(e.key, v)} label={`Select ${e.item.name}`} disabled={confirming} className="shrink-0" />
+                  )}
                   {e.state === "error" && !e.item ? (
                     <div className="flex h-20 w-16 shrink-0 items-center justify-center rounded-xl bg-[#F3EFE7] text-faint" aria-hidden><ImageOff className="h-5 w-5" /></div>
                   ) : (
