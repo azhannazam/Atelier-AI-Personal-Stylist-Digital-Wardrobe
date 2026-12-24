@@ -1,5 +1,5 @@
 import "server-only";
-import type { Outfit, OutfitItem, Prisma, WardrobeItem } from "@prisma/client";
+import { Prisma, type Outfit, type OutfitItem, type WardrobeItem } from "@prisma/client";
 import { db } from "@/lib/db";
 import { mergeTips, templateExplanation } from "@/lib/fashion/explain";
 import type { Alternative, EngineItem, GeneratedOutfit, StyleContext, WeatherContext } from "@/lib/fashion/types";
@@ -154,7 +154,9 @@ export async function persistOutfit(
     orderBy: { createdAt: "desc" },
   });
   if (existing) {
-    return db.outfit.update({
+    // The record can disappear between the lookup and the update (e.g. samples removed or the
+    // account deleted mid-request). In that case fall through and create a fresh one.
+    const updated = await db.outfit.update({
       where: { id: existing.id },
       data: {
         score: g.score.total,
@@ -166,7 +168,11 @@ export async function persistOutfit(
         ...(existing.source.includes("llm") ? {} : { explanation: templateExplanation(g), tips: g.score.tips, name: g.name }),
       },
       include: { items: { include: { item: true }, orderBy: { position: "asc" } } },
+    }).catch((e: unknown) => {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025") return null;
+      throw e;
     });
+    if (updated) return updated;
   }
   return db.outfit.create({
     data: {

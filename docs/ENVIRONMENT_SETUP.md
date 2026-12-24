@@ -98,7 +98,30 @@ There are no secret API keys. `.env` holds only local connection settings and mu
 npm test             # Vitest: engine, colour science, taxonomy, retailers, recreate (39 tests)
 npm run typecheck    # tsc --noEmit (strict)
 npm run build        # production build, should finish with 0 warnings
+npm run test:e2e     # build, then Playwright browser tests of the main flows (26 tests)
 ```
+
+### Browser tests (Playwright)
+
+`npm run test:e2e` builds the app, starts it on **port 3102** with the local AI and background removal switched off (so runs are fast and repeatable), and drives a real Chromium browser through the main flows:
+
+| Area | What's checked |
+|---|---|
+| Sign-up and sign-in | Sign-up → onboarding (choices saved) → upload page; signed-out redirects; wrong password rejected; sign out; cross-site API writes refused (CSRF) |
+| Wardrobe | Sample wardrobe from the empty state; category tabs and search; photo upload → review → confirm → edit → delete, and the photo is served back; non-images rejected (415) |
+| Outfits | Today's outfit with explanation; "Generate Another" and "Surprise Me" show a different outfit; Dislike replaces it; Wear today logs history; stylist generate → like → save → saved list → swap a piece (saved as a new outfit, original kept) → Improve; other users' outfits return 404 |
+| Planner | Plan the whole week (7/7, no back-to-back repeats); mark worn → history; re-planning asks first and "Fill only empty days" keeps existing outfits |
+| Shopping | Ranked by outfits unlocked; one "Best next buy"; no invented prices; labelled illustrations; HTTPS links in a new tab without tracking; category filter; budget from the profile shown |
+| Inspiration | Search shortcuts open the real sites; style guide → recreate with "not an exact copy" disclaimer; "use only my wardrobe" re-runs and drops shopping suggestions |
+| Chat and settings | AI-unavailable notice with disabled starters (or, when the AI is on, an outfit answer with outfit cards); training consent off by default and saved; JSON export (no password hash); account deletion needs the password and removes the account |
+| Mobile (Pixel 7) | Bottom navigation; no sideways scrolling on 9 main pages |
+
+- Every test creates its own `e2e-…@example.com` account and deletes it afterwards; a final clean-up step removes any a crashed run left behind. Real accounts are never touched.
+- A test fails if the app returns a server error (5xx) or the page throws an uncaught error.
+- `npm run test:e2e:only` skips the build (use it when the source hasn't changed since the last build).
+- To test a server that's already running instead: `E2E_BASE_URL=http://localhost:3100 npm run test:e2e:only`. With the AI on, some steps are slower and the chat-notice test is skipped.
+- Failures save a screenshot and a trace in `test-results/`; `npm run test:e2e:report` opens the HTML report.
+- Sign-ups are limited to 30 an hour per address. The test server runs with `TRUST_PROXY=true` and gives each test account its own made-up address, so you can run the suite as often as you like. A server you point `E2E_BASE_URL` at keeps the normal limit, so it allows about one run an hour.
 
 ## 6. Troubleshooting
 

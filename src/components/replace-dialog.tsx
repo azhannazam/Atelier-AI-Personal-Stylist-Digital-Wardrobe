@@ -37,7 +37,7 @@ export function ReplaceDialog({ open, onClose, outfit, onSwap }: { open: boolean
       {!target ? (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {outfit.items.map((i) => (
-            <button key={i.id} onClick={() => pick(i)} className="group text-left">
+            <button key={i.id} type="button" onClick={() => pick(i)} aria-label={`Replace ${i.name}`} className="group text-left">
               <div className="aspect-square overflow-hidden rounded-2xl border border-line bg-[#F1ECE3] transition group-hover:border-ink">
                 <img src={i.thumbUrl} alt="" className="h-full w-full object-contain p-2" />
               </div>
@@ -55,7 +55,7 @@ export function ReplaceDialog({ open, onClose, outfit, onSwap }: { open: boolean
           {candidates && candidates.length > 0 && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {candidates.map((c) => (
-                <button key={c.id} onClick={() => onSwap(target.id, c.id)} className="group text-left">
+                <button key={c.id} type="button" onClick={() => onSwap(target.id, c.id)} aria-label={`Swap in ${c.name}`} className="group text-left">
                   <div className="aspect-square overflow-hidden rounded-2xl border border-line bg-[#F1ECE3] transition group-hover:border-ink">
                     <img src={c.thumbUrl} alt="" className="h-full w-full object-contain p-2" />
                   </div>

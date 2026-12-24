@@ -89,6 +89,7 @@ The app never fakes an AI result. If a model isn't available, it says so.
 | `npm run dev` | Dev server on port 3100 |
 | `npm run build` / `npm start` | Production build and server (port 3100) |
 | `npm test` | Vitest suite (fashion engine, colour science, taxonomy, retailers, recreate) |
+| `npm run test:e2e` | Builds the app and runs the Playwright browser tests for the main flows (desktop and mobile) |
 | `npm run typecheck` | TypeScript, strict mode |
 | `npm run db:up` / `db:deploy` / `db:seed` / `db:studio` | Database helpers |
 

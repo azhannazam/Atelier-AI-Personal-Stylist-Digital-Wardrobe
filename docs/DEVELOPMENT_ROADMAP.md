@@ -82,12 +82,41 @@ Status: ✅ done and verified · 🟡 done with a noted limitation · ⏳ not st
   - Not reproducible: a one-off hydration warning on `/login?deleted=1`
   - Re-verified live: wrong-password delete returns 403 and stays in the dialog; buy advice matches the Shopping page ranking; no occasion carry-over; office outfits no longer include caps.
 
+## Browser test suite (Playwright) ✅
+
+- 26 end-to-end tests in `e2e/` covering sign-up and onboarding, wardrobe, Today, the stylist, planner, shopping, inspiration, chat, settings and the mobile layout (see ENVIRONMENT_SETUP §5). `npm run test:e2e` builds and runs them against a fresh server on port 3102 with the AI off.
+- Every test uses its own throwaway `e2e-…@example.com` account, deleted afterwards. A global teardown also removes any account a crashed run left behind.
+- Any 5xx response or uncaught page error fails the test.
+- App changes found along the way:
+  - `persistOutfit` no longer fails if the outfit it was reusing is deleted mid-request.
+  - The swap dialog's buttons have accessible names ("Replace …", "Swap in …").
+- **Independent QA:**
+  - **Result before fixes:** 23/23 green on 3 runs, with no flaky tests.
+  - **High (fixed):**
+    - Repeat runs within an hour hit the 30-per-hour sign-up limit (37 failures in a stress run). The test server now runs with `TRUST_PROXY` and each account signs up from its own made-up address. The user's normal server keeps the strict limit.
+    - Assertions that passed even when the feature did nothing: "Generate Another" didn't check the outfit changed, the Like wasn't verified, and the recreate modifier wasn't awaited (it caused a teardown race and a server error).
+  - **Medium (fixed):**
+    - Silent cleanup failures.
+    - A reused server could skip the test settings.
+    - No guard against server errors.
+    - Brittle swap selector, a no-op upload wait, and a loose "any 4xx" check.
+  - **Low (fixed):** loose URL and checkbox selectors, and a price check that only knew RM/MYR.
+  - **Added from the reviewer's coverage list:**
+    - Dislike replaces Today's outfit; Wear today logs history.
+    - Improve.
+    - The uploaded photo is served back.
+    - The re-plan confirmation.
+    - Saved onboarding choices.
+    - Budget shown on Shopping.
+    - A chat test that runs when the AI is on.
+  - **Not done:** background-removal upload in the browser tests (the test server turns it off for repeatable runs). Day-boundary flakiness if a run crosses midnight.
+  - **After fixes:** 25 passed and 1 skipped (the AI-on chat test) on 2 runs, plus a stress run of 75/75 (`--repeat-each=3 --workers=4`). No leftover accounts.
+
 ## Remaining and future work
 
 | Item | Notes |
 |---|---|
 | Accessibility audit | Labelled controls and native dialogs are in place; a formal WCAG audit (screen reader, contrast tooling) hasn't been done |
-| End-to-end test suite | Playwright is used for screenshots and QA scripts; there's no committed CI E2E suite yet (unit tests: Vitest) |
 | Dependency audit | `npm audit` reports 4 high advisories, all in the Prisma *CLI* chain (`prisma` → `@prisma/config` → `effect`, `deepmerge-ts`), which runs only at build or migrate time with trusted input. The fix is a breaking upgrade to Prisma 8, deferred. The runtime `@prisma/client` isn't in the list |
 | Multi-instance deploy | Swap the in-memory rate limiter for Redis and local storage for S3 (see SYSTEM_ARCHITECTURE §7) |
 | Pinterest board import | Only via the official API with an approved app and user OAuth |
