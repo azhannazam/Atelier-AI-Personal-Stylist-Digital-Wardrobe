@@ -2,6 +2,7 @@
   "name": "atelier-ai-stylist",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Atelier — AI personal stylist & digital wardrobe. Style better with what you own.",
   "scripts": {
     "dev": "node node_modules/next/dist/bin/next dev --port 3100",

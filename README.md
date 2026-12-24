@@ -119,3 +119,9 @@ Next.js 16 (App Router, Turbopack) · React 19 · TypeScript · Tailwind CSS 4 �
 - Export everything as JSON, or delete your account and every photo from Settings.
 
 Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
+
+## License
+
+Atelier's code is released under the [MIT License](LICENSE). You're free to use, change and share it, as long as you keep the copyright notice.
+
+The AI models and libraries Atelier uses are separate projects with their own licences (for example Qwen models: Apache-2.0; rembg: MIT). They're downloaded when you set up the app, not included in this repository.
