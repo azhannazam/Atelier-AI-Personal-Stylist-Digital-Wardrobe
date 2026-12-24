@@ -1,0 +1,283 @@
+// Atelier — AI Personal Stylist & Digital Wardrobe
+// Relational schema. Every user-owned table carries userId with ON DELETE CASCADE,
+// so deleting an account removes all personal data. See docs/DATABASE_SCHEMA.md.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  passwordHash    String
+  name            String
+  // Explicit opt-in. Default false: photos are never used for model training.
+  trainingConsent Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  sessions        Session[]
+  profile         UserProfile?
+  items           WardrobeItem[]
+  outfits         Outfit[]
+  weeklyPlans     WeeklyPlanEntry[]
+  history         OutfitHistory[]
+  preferences     FashionPreference[]
+  inspirations    SavedInspiration[]
+  shoppingRecs    ShoppingRecommendation[]
+  feedback        UserFeedback[]
+  chatMessages    ChatMessage[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  // SHA-256 of the random token held in the httpOnly cookie. The raw token is never stored.
+  tokenHash  String   @unique
+  userId     String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  userAgent  String?
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model UserProfile {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  styles              String[] // style keys, see src/lib/fashion/styles.ts
+  favoriteColors      String[] // colour names, see src/lib/fashion/colors.ts
+  dislikedColors      String[]
+  heightCm            Int?
+  bodyNotes           String?  // free text the user chooses to share; never inferred
+  preferredFit        String?  // slim | regular | relaxed | oversized
+  budgetMin           Int?
+  budgetMax           Int?
+  currency            String   @default("MYR")
+  lifestyle           String?  // student | professional | creative | active | parent | other
+  activities          String[]
+  preferredBrands     String[]
+  goals               String[]
+  defaultOccasion     String   @default("casual-day")
+  comfortPriority     Int      @default(3) // 1 = style first … 5 = comfort first
+  city                String?
+  latitude            Float?
+  longitude           Float?
+  onboardingCompleted Boolean  @default(false)
+  updatedAt           DateTime @updatedAt
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model ClothingCategory {
+  id        String         @id // slug: tops | bottoms | outerwear | shoes | accessories | headwear | eyewear | bags
+  name      String
+  sortOrder Int
+  items     WardrobeItem[]
+
+  @@map("clothing_categories")
+}
+
+model WardrobeItem {
+  id              String           @id @default(cuid())
+  userId          String
+  name            String
+  categoryId      String
+  subcategory     String
+  primaryColor    String           // named colour (e.g. "navy")
+  primaryHex      String           // measured from the photo where possible
+  secondaryColors String[]
+  pattern         String           @default("plain")
+  material        String?
+  fit             String?
+  styles          String[]
+  seasons         String[]
+  formality       Int              @default(2) // 1 lounge … 5 formal
+  warmth          Int              @default(2) // 1 very light … 5 very warm
+  brand           String?
+  notes           String?
+  imagePath       String?          // display image (background removed when available)
+  originalPath    String?          // original upload, EXIF stripped
+  thumbPath       String?
+  bgRemoved       Boolean          @default(false)
+  status          String           @default("ready") // review | ready
+  aiSource        String?          // "vision:<model>" | "pixels" | "manual"
+  aiRaw           Json?            // raw detection for transparency / re-editing
+  wearCount       Int              @default(0)
+  lastWornAt      DateTime?
+  archived        Boolean          @default(false)
+  isSample        Boolean          @default(false) // development sample data, clearly labelled in UI
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category        ClothingCategory @relation(fields: [categoryId], references: [id])
+  outfitItems     OutfitItem[]
+
+  @@index([userId, categoryId])
+  @@index([userId, archived])
+  @@map("wardrobe_items")
+}
+
+/// OutfitRecommendations in the specification.
+model Outfit {
+  id             String            @id @default(cuid())
+  userId         String
+  name           String
+  styles         String[]
+  occasion       String?
+  palette        String[]          // hex colours
+  explanation    String
+  tips           String[]
+  score          Float
+  scoreBreakdown Json?
+  source         String            // engine | engine+llm | recreate | chat | manual
+  context        Json?             // weather & request context used for generation
+  signature      String            // sorted item ids — used to prevent repetition
+  saved          Boolean           @default(false)
+  rating         Int?              // 1 like, -1 dislike
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items          OutfitItem[]
+  planEntries    WeeklyPlanEntry[]
+  history        OutfitHistory[]
+  feedback       UserFeedback[]
+
+  @@index([userId, createdAt])
+  @@index([userId, signature])
+  @@index([userId, saved])
+  @@map("outfit_recommendations")
+}
+
+model OutfitItem {
+  outfitId String
+  itemId   String
+  role     String // top | bottom | outerwear | shoes | accessory | headwear | eyewear | bag
+  position Int    @default(0)
+  outfit   Outfit       @relation(fields: [outfitId], references: [id], onDelete: Cascade)
+  item     WardrobeItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([outfitId, itemId])
+  @@index([itemId])
+  @@map("outfit_items")
+}
+
+model WeeklyPlanEntry {
+  id       String   @id @default(cuid())
+  userId   String
+  date     DateTime @db.Date
+  occasion String
+  outfitId String?
+  worn     Boolean  @default(false)
+  notes    String?
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outfit   Outfit?  @relation(fields: [outfitId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, date])
+  @@map("weekly_plans")
+}
+
+model OutfitHistory {
+  id        String   @id @default(cuid())
+  userId    String
+  outfitId  String
+  wornOn    DateTime @db.Date
+  source    String   @default("today") // today | planner | manual
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outfit    Outfit   @relation(fields: [outfitId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, outfitId, wornOn])
+  @@index([userId, wornOn])
+  @@map("outfit_history")
+}
+
+/// Learned personalisation weights (Component 5). key examples:
+///   item:<id>  pair:<idA>|<idB>  style:<key>  color:<name>
+model FashionPreference {
+  id        String   @id @default(cuid())
+  userId    String
+  key       String
+  weight    Float
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@map("fashion_preferences")
+}
+
+model SavedInspiration {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  kind      String   // upload | link | style-guide
+  imagePath String?  // user-uploaded reference photo (private)
+  sourceUrl String?  // user-supplied link (e.g. a Pinterest pin) — stored as a reference only, never fetched or scraped
+  styleKey  String?
+  notes     String?
+  analysis  Json?    // result of reference analysis (Component 4)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("saved_inspirations")
+}
+
+model ShoppingRecommendation {
+  id           String   @id @default(cuid())
+  userId       String
+  archetypeKey String
+  name         String
+  categoryId   String
+  subcategory  String
+  color        String
+  style        String[]
+  reason       String
+  complements  String[] // wardrobe item ids
+  unlockCount  Int
+  status       String   @default("suggested") // suggested | dismissed | purchased
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, archetypeKey])
+  @@map("shopping_recommendations")
+}
+
+model UserFeedback {
+  id        String   @id @default(cuid())
+  userId    String
+  outfitId  String?
+  type      String   // like | dislike | save | unsave | wear | replace
+  detail    Json?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outfit    Outfit?  @relation(fields: [outfitId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("user_feedback")
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  role      String   // user | assistant
+  content   String
+  data      Json?    // referenced outfits/items
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("chat_messages")
+}

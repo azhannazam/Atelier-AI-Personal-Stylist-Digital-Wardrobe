@@ -1,0 +1,30 @@
+# Local, zero-cost infrastructure. Only `db` is required.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: atelier-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: atelier
+      POSTGRES_PASSWORD: atelier_local_dev
+      POSTGRES_DB: atelier
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - atelier-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atelier -d atelier"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Optional: background-removal microservice (rembg, MIT licence). See ai-service/README.md
+  ai-service:
+    build: ./ai-service
+    container_name: atelier-ai
+    profiles: ["ai"]
+    ports:
+      - "127.0.0.1:8001:8001"
+
+volumes:
+  atelier-pgdata:

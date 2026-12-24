@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+storage/*
+!storage/.gitkeep
+.env
+.env.local
+*.log
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+ai-service/__pycache__/
+ai-service/.venv/
+test-results/
+playwright-report/

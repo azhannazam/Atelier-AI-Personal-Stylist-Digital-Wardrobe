@@ -1,0 +1,96 @@
+# Development Roadmap
+
+Each phase ended with: run → test → fix → responsive check → update docs → report. After each phase **a separate QA agent** tested the build independently: functional, security, responsive and edge cases. Every defect it reported was fixed or explicitly accepted, then re-verified.
+
+Status: ✅ done and verified · 🟡 done with a noted limitation · ⏳ not started
+
+## Phase 1: Foundation ✅
+
+- Next.js 16 + TypeScript + Tailwind 4 project; editorial design system (cream, ivory, charcoal, sand, grey); desktop sidebar and mobile bottom navigation.
+- PostgreSQL 16 (Docker) + Prisma schema for every entity in the specification; migrations and seed.
+- Auth: registration, login, logout, hashed session tokens, CSRF origin check, rate limits, Zod validation.
+- Profile and onboarding wizard (styles, colours, fit, budget, lifestyle, brands, goals, city), with no appearance inference.
+- PWA manifest, icons, service worker and offline page.
+
+## Phase 2: Digital Wardrobe ✅
+
+- Camera, gallery and multi-photo upload queue; secure image pipeline (content check, size and pixel limits, EXIF/GPS strip, WebP); private storage and an authenticated image route.
+- Local vision recognition with structured output; pixel-measured colours; taxonomy voting resolver; review status; editor.
+- Gallery: category tabs, filters, search, sort; item detail; archive and delete with file cleanup; labelled sample wardrobe.
+- **QA 2:** 11 defects (D1–D11), all fixed. The main one: recognition was slow and cut off its JSON, fixed by switching to `qwen3-vl:4b-instruct` and downscaling. Now 2–3 s per photo.
+
+## Phase 3: Outfit engine, AI Stylist, Today ✅
+
+- Fashion knowledge base: 17 styles, 12 occasions, colour science, weather rules.
+- Scoring with a weakest-link penalty; generator with MMR diversity and Surprise mode; replace piece; Improve with directional goals; alternatives; personalisation from feedback.
+- Outfit card and board (not a try-on), detail page, like, dislike, save; optional LLM notes.
+- Today page with geolocation weather, "Generate another", "Surprise me", no repeats, "I wore this".
+- **QA 3:** 3 high, 5 medium, 6 low. All fixed except L6: an LLM tip that occasionally contradicts an engine tip, accepted because LLM notes are optional and labelled.
+
+## Phase 4: Planner and Wardrobe Intelligence ✅
+
+- Weekly planner: per-day forecast (16 days), plan a day or the week, saved-outfit picker, swap, wear and undo, clear, history, repetition prevention, week navigation in the URL.
+- Wardrobe Intelligence page.
+- Engine fixes: formal occasions add a blazer; hot-weather warmth penalty; tighter occasion avoid lists.
+- **QA 4:** 10 defects, including a load race, undo wear counts, overwriting worn days, marking tomorrow as worn, non-Monday week starts, and a hoodie suggested at 29 °C. All fixed. One partial: a blazer isn't *always* added for formal occasions when the wardrobe's options score poorly (accepted).
+
+## Phase 5: Fashion Inspiration and Recreate This Look ✅
+
+- Quick searches (Pinterest and Google Images in a new tab; presets for men, women, hijab, Malaysia and the user's own styles); upload and save-link; no-scraping and no-training notice.
+- Vision reference analysis; editable item list; 17 style guides.
+- Recreate: matching, similarity, honest differences, missing pieces with store links, 5 modifiers.
+- Modest style added, plus tunic, abaya, baju kurung, baju Melayu and hijab/tudung, based on the user's inspiration sources.
+- **QA 5:** 1 high (a malformed source link crashed the detail page), 5 medium, 6 low. All fixed: URL validation and safe hostname display; plural grammar; stricter "close match"; hijab links limited to general stores; mobile overflow; non-outfit photos no longer saved as "None"; Modest guide includes the hijab; failed recreate no longer overwrites the analysis; cheaper and minimalist modifiers now explain themselves; a11y labels and copy.
+
+## Phase 6: Smart Shopping ✅
+
+- Gap analysis ranked by outfits unlocked or improved; reasons and complements; filters; preferred brands; bought, not-for-me and undo.
+- The user's 19 Malaysian stores, with tracking parameters removed and a verification status for each; no prices, stock or product images; an "About these stores" table.
+- **QA 6:** 0 high, 2 medium, 6 low. All fixed:
+  - item-type-aware store choice (no Nike for loafers; CHARLES & KEITH first)
+  - store filters no longer leave cards without links
+  - unknown filter values return 400
+  - brand aliases ("M&S")
+  - The Cap City labelled "Caps & hats"
+  - the "Best next buy" badge logic
+  - capitals kept in reasons
+  - a budget under MYR 150 lists budget stores first.
+
+## Phase 7: Chat, Settings, hardening, docs ✅
+
+- **AI Chat:** grounded tool-calling chat; deterministic outfit routing so cards are always real engine outfits; safe markdown; clear history; honest offline state.
+- **Settings:** account, consent toggle (default off), AI status, export, reset preferences, remove samples, delete account, sign out, the cost explanation.
+- **Optional `ai-service`:** FastAPI + rembg; tested (health check, cut-out PNG, 415 for non-images); wired into uploads.
+- **Production build:**
+  - `next build` is clean: 0 warnings after scoping storage tracing and setting `turbopack.root`.
+  - On the production server all 10 main pages return 200 with no mobile overflow, the service worker activates and the manifest is served.
+- **Documentation:** all 7 documents.
+- **QA 7:** 2 high, 2 medium, 7 low. Fixed:
+  - **High:**
+    - a wrong password in Delete account redirected home instead of showing the error (now 403, and only session-expiry 401s redirect)
+    - "what should I buy next" was answered by the model's own ideas, including items already owned (buy questions now always use the shopping engine)
+  - **Medium:**
+    - the chat repeated earlier answers and carried the previous occasion into new questions (shorter history, explicit occasion note)
+    - Recreate could force two bottoms or two tops into an outfit (now one per role, with the dropped match explained)
+  - **Low:**
+    - chat history order and window
+    - "/" in labels and lost capitals
+    - 4 px overflow at 390 px
+    - "earrings" grammar
+    - mobile composer gap and placeholder
+    - Google Fonts and Docker added to the cost explanation
+  - Not reproducible: a one-off hydration warning on `/login?deleted=1`
+  - Re-verified live: wrong-password delete returns 403 and stays in the dialog; buy advice matches the Shopping page ranking; no occasion carry-over; office outfits no longer include caps.
+
+## Remaining and future work
+
+| Item | Notes |
+|---|---|
+| Accessibility audit | Labelled controls and native dialogs are in place; a formal WCAG audit (screen reader, contrast tooling) hasn't been done |
+| End-to-end test suite | Playwright is used for screenshots and QA scripts; there's no committed CI E2E suite yet (unit tests: Vitest) |
+| Dependency audit | `npm audit` reports 4 high advisories, all in the Prisma *CLI* chain (`prisma` → `@prisma/config` → `effect`, `deepmerge-ts`), which runs only at build or migrate time with trusted input. The fix is a breaking upgrade to Prisma 8, deferred. The runtime `@prisma/client` isn't in the list |
+| Multi-instance deploy | Swap the in-memory rate limiter for Redis and local storage for S3 (see SYSTEM_ARCHITECTURE §7) |
+| Pinterest board import | Only via the official API with an approved app and user OAuth |
+| Virtual try-on | Explored and documented (AI_ARCHITECTURE §10); not built, by design |
+| Live prices | Only from retailers' official affiliate or product APIs, if access is ever granted; never scraped |
+| Re-verify store links | Statuses are a 2026-12-24 snapshot |
