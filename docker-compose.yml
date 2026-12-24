@@ -23,6 +23,7 @@ services:
     build: ./ai-service
     container_name: atelier-ai
     profiles: ["ai"]
+    restart: unless-stopped
     ports:
       - "127.0.0.1:8001:8001"
 
