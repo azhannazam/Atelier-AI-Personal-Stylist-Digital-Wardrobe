@@ -38,6 +38,12 @@ It's only available while your PC is on, awake and running the app.
    until you run `tailscale funnel --https=443 off`.
 5. Put that address in `.env` as `PUBLIC_URL="https://…ts.net"` so invite commands print a link.
    Allow up to 10 minutes the first time for the address to resolve everywhere.
+6. **Start it automatically at login (Windows):** stop the server from step 3, then
+   `npm run autostart:install`. This adds a scheduled task, "Atelier shared server", that runs as
+   you with no window. It waits for the database (Docker Desktop must start at login, which is
+   its default), skips starting if port 3200 is already in use, and restarts the server within
+   15 seconds if it stops. Output goes to `logs/shared.log`. Remove it with
+   `npm run autostart:remove`. Ollama and Tailscale start at login by themselves.
 
 ## Inviting people
 
@@ -63,8 +69,9 @@ Without a valid code, sign-up doesn't reveal whether an email already has an acc
 
 | Task | Command |
 |---|---|
-| Start after a reboot | Start Docker Desktop (the database restarts with it), then `npm run start:shared` |
-| Update after code changes | `npm run build:shared` (the running copy is unaffected), then stop the shared server and `npm run start:shared` |
+| Start after a reboot | Automatic with `autostart:install`. Otherwise start Docker Desktop, then `npm run start:shared` |
+| Update after code changes | `npm run build:shared` (the running copy is unaffected), then restart the server: with auto-start, end the `node.exe` that listens on port 3200 and it comes back on the new build within 15 seconds; otherwise stop it and `npm run start:shared` |
+| Check it's running | `logs/shared.log`, or open `http://127.0.0.1:3200` |
 | Stop sharing temporarily | Stop the shared server (visitors see an error page), or `tailscale funnel --https=443 off` |
 | See who has accounts | `npm run invite -- list` (invited users), or the `users` table |
 

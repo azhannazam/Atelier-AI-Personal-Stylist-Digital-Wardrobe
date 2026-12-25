@@ -15,3 +15,4 @@ ai-service/.venv/
 test-results/
 playwright-report/
 docs/media/raw/
+logs/

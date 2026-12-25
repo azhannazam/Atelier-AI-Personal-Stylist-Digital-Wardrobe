@@ -10,6 +10,8 @@
     "start": "node node_modules/next/dist/bin/next start --port 3100",
     "build:shared": "node scripts/start-shared.mjs build",
     "start:shared": "node scripts/start-shared.mjs",
+    "autostart:install": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/install-autostart.ps1 -StartNow",
+    "autostart:remove": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/install-autostart.ps1 -Remove",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
     "test": "node node_modules/vitest/vitest.mjs run",
     "test:watch": "node node_modules/vitest/vitest.mjs",

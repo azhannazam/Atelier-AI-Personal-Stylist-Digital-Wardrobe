@@ -162,6 +162,7 @@ Status: ✅ done and verified · 🟡 done with a noted limitation · ⏳ not st
     - Rate limit, CSRF and cookie flags.
     - The sign-up page on desktop and mobile.
   - **After fixes:** unit tests 44/44; e2e 28 passed and 1 skipped; public sign-up refuses requests without a code.
+- **Auto-start at login (Windows):** `npm run autostart:install` registers a per-user scheduled task (no window, no admin) that waits for the database, starts the shared copy and restarts it if it stops. Verified: it started after install, and after the server process was killed it was back within 25 seconds, serving the public address.
 
 ## Remaining and future work
 
@@ -169,7 +170,7 @@ Status: ✅ done and verified · 🟡 done with a noted limitation · ⏳ not st
 |---|---|
 | Accessibility audit | Labelled controls and native dialogs are in place; a formal WCAG audit (screen reader, contrast tooling) hasn't been done |
 | Dependency audit | `npm audit` reports 4 high advisories, all in the Prisma *CLI* chain (`prisma` → `@prisma/config` → `effect`, `deepmerge-ts`), which runs only at build or migrate time with trusted input. The fix is a breaking upgrade to Prisma 8, deferred. The runtime `@prisma/client` isn't in the list |
-| Always-on sharing | The shared copy runs while your PC is on; optional auto-start at login and nightly backups of the database and `storage/` |
+| Backups for shared use | Nightly backups of the database and `storage/` once friends rely on it |
 | Multi-instance deploy | Swap the in-memory rate limiter for Redis and local storage for S3 (see SYSTEM_ARCHITECTURE §7) |
 | Pinterest board import | Only via the official API with an approved app and user OAuth |
 | Virtual try-on | Explored and documented (AI_ARCHITECTURE §10); not built, by design |
