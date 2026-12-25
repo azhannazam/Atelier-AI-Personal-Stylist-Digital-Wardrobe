@@ -1,5 +1,6 @@
 import { test as base, expect, type APIRequestContext, type Page } from "@playwright/test";
 import { randomBytes, randomInt } from "node:crypto";
+import { createTestInvite } from "./db";
 
 export interface TestUser {
   name: string;
@@ -50,7 +51,8 @@ async function call(request: APIRequestContext, baseURL: string, method: string,
 export async function createUser(page: Page, baseURL: string, opts: UserOptions = {}): Promise<TestUser> {
   const user = newCredentials();
   const req = page.request;
-  await call(req, baseURL, "POST", "/api/auth/register", user, { "X-Forwarded-For": fakeClientIp() });
+  // The test server is invite-only; a server without INVITE_ONLY simply ignores the code.
+  await call(req, baseURL, "POST", "/api/auth/register", { ...user, inviteCode: await createTestInvite() }, { "X-Forwarded-For": fakeClientIp() });
   try {
     if (opts.onboarded !== false) {
       await call(req, baseURL, "PUT", "/api/profile", {

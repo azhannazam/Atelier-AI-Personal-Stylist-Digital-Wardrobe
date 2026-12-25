@@ -88,6 +88,10 @@ The app uses **port 3100** on purpose, leaving 3000 free for other projects. To 
 | `BG_REMOVAL_URL` | `http://127.0.0.1:8001` | Optional ai-service; empty to disable |
 | `STORAGE_DIR` | `./storage` | Private photo storage (outside `/public`) |
 | `MAX_UPLOAD_MB` | 10 | Upload size limit |
+| `INVITE_ONLY` | false | `true`: sign-up needs a single-use invite code ([SHARING.md](SHARING.md)) |
+| `PUBLIC_URL` | (empty) | Public address, used only to print invite links |
+| `TRUST_PROXY` | false | Trust `X-Forwarded-For` for rate limits. Only behind a proxy that sets it, such as Tailscale Funnel (`npm run start:shared` sets it) |
+| `NEXT_DIST_DIR` | `.next` | Build folder. `build:shared` / `start:shared` use `.next-shared` so other builds can't disturb the shared copy |
 | `TRUST_PROXY` | unset | Set to `true` **only** behind a reverse proxy that sets `X-Forwarded-For`; otherwise clients could spoof their IP to dodge rate limits |
 
 There are no secret API keys. `.env` holds only local connection settings and must not be committed.
@@ -98,7 +102,7 @@ There are no secret API keys. `.env` holds only local connection settings and mu
 npm test             # Vitest: engine, colour science, taxonomy, retailers, recreate (39 tests)
 npm run typecheck    # tsc --noEmit (strict)
 npm run build        # production build, should finish with 0 warnings
-npm run test:e2e     # build, then Playwright browser tests of the main flows (28 tests)
+npm run test:e2e     # build, then Playwright browser tests of the main flows (29 tests)
 ```
 
 ### Browser tests (Playwright)
@@ -107,7 +111,7 @@ npm run test:e2e     # build, then Playwright browser tests of the main flows (2
 
 | Area | What's checked |
 |---|---|
-| Sign-up and sign-in | Sign-up → onboarding (choices saved) → upload page; signed-out redirects; wrong password rejected; sign out; cross-site API writes refused (CSRF) |
+| Sign-up and sign-in | Invite-only sign-up (the test server sets `INVITE_ONLY=true`): missing, made-up, expired and reused codes refused, no email probing; sign-up from an invite link → onboarding (choices saved) → upload page; signed-out redirects; wrong password rejected; sign out; cross-site API writes refused (CSRF) |
 | Wardrobe | Sample wardrobe from the empty state; category tabs and search; photo upload → review → confirm → edit → delete, and the photo is served back; non-images rejected (415); several uploads selected and confirmed together (some, then Select all in the review view); bulk confirm ignores other users' items |
 | Outfits | Today's outfit with explanation; "Generate Another" and "Surprise Me" show a different outfit; Dislike replaces it; Wear today logs history; stylist generate → like → save → saved list → swap a piece (the edited version stays saved and replaces the original in Saved outfits) → Improve (still saved); other users' outfits return 404 |
 | Planner | Plan the whole week (7/7, no back-to-back repeats); mark worn → history; re-planning asks first and "Fill only empty days" keeps existing outfits |

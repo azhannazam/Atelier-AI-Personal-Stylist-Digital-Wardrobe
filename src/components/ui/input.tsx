@@ -29,11 +29,17 @@ export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLab
 }
 
 export function Field({ label, hint, error, htmlFor, children, className }: { label: string; hint?: string; error?: string; htmlFor?: string; children: React.ReactNode; className?: string }) {
+  // Screen readers read the hint or error with the control.
+  const noteId = htmlFor && (error || hint) ? `${htmlFor}-note` : undefined;
+  const control =
+    noteId && React.isValidElement<{ "aria-describedby"?: string; "aria-invalid"?: boolean }>(children)
+      ? React.cloneElement(children, { "aria-describedby": noteId, ...(error ? { "aria-invalid": true } : {}) })
+      : children;
   return (
     <div className={className}>
       <Label htmlFor={htmlFor}>{label}</Label>
-      {children}
-      {error ? <p className="mt-1.5 text-xs text-rose">{error}</p> : hint ? <p className="mt-1.5 text-xs text-muted">{hint}</p> : null}
+      {control}
+      {error ? <p id={noteId} className="mt-1.5 text-xs text-rose">{error}</p> : hint ? <p id={noteId} className="mt-1.5 text-xs text-muted">{hint}</p> : null}
     </div>
   );
 }

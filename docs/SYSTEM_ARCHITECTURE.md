@@ -118,7 +118,7 @@ All endpoints return JSON. Errors look like `{ "error": "message" }` with 400, 4
 
 | Endpoint | Methods | Purpose |
 |---|---|---|
-| `/api/auth/register` · `login` · `logout` | POST | Accounts and sessions |
+| `/api/auth/register` · `login` · `logout` | POST | Accounts and sessions. With `INVITE_ONLY=true`, register needs a valid, unused, unexpired `inviteCode`, checked before the email, so people without a valid code can't probe which emails have accounts |
 | `/api/me` · `/api/settings` | GET · PATCH | Current user · name and training consent |
 | `/api/profile` · `/api/preferences` | PUT · GET/DELETE | Save style profile (read via `/api/me` and server pages) · learned weights (view and reset) |
 | `/api/account` · `/api/account/export` | DELETE · GET | Delete account (password + `confirm:"DELETE"`) · export JSON |

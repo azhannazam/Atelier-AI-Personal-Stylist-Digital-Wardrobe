@@ -32,8 +32,23 @@ model User {
   shoppingRecs    ShoppingRecommendation[]
   feedback        UserFeedback[]
   chatMessages    ChatMessage[]
+  inviteUsed      Invite?
 
   @@map("users")
+}
+
+/// Single-use sign-up invite (used when INVITE_ONLY=true). Only a SHA-256 of the code is stored.
+model Invite {
+  id         String    @id @default(cuid())
+  codeHash   String    @unique
+  note       String?
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  usedAt     DateTime?
+  usedById   String?   @unique
+  usedBy     User?     @relation(fields: [usedById], references: [id], onDelete: SetNull)
+
+  @@map("invites")
 }
 
 model Session {

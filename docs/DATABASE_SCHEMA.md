@@ -13,6 +13,7 @@ PostgreSQL 16 through Prisma 6. The source of truth is [`prisma/schema.prisma`](
 
 ```
 users ─┬─< sessions
+       ├── invites       (the invite used to sign up; SET NULL)
        ├── user_profiles (1:1)
        ├─< wardrobe_items >── clothing_categories
        ├─< outfit_recommendations ─< outfit_items >── wardrobe_items
@@ -107,6 +108,20 @@ The latest computed suggestions and the user's decision on each. `archetypeKey`,
 
 Event log: `type` (`like`, `dislike`, `save`, `unsave`, `wear`, `replace`), `outfitId?`, `detail` (json). Feeds `fashion_preferences`.
 
+### `invites`
+
+Single-use sign-up invites, used when `INVITE_ONLY=true` (see [SHARING.md](SHARING.md)).
+
+| Column | Type | Notes |
+|---|---|---|
+| id | text (cuid) | PK |
+| codeHash | text, unique | SHA-256 of the normalised code. The code itself is never stored. |
+| note | text, nullable | Who it's for, e.g. "Aisha" |
+| expiresAt | timestamptz | Default 14 days after creation |
+| usedAt | timestamptz, nullable | Set when the code is claimed, in the same transaction that creates the user |
+| usedById | text, unique, nullable | FK → users, `SET NULL` when that account is deleted |
+| createdAt | timestamptz | |
+
 ### `chat_messages`
 
 `role` (`user`, `assistant`), `content`, `data` (json: outfits shown and AI availability). Index `(userId, createdAt)`. Cleared with `DELETE /api/chat`.
@@ -120,4 +135,4 @@ Event log: `type` (`like`, `dislike`, `save`, `unsave`, `wear`, `replace`), `out
 | Reset preferences | `fashion_preferences` rows deleted; saved outfits kept |
 | Clear chat | `chat_messages` rows deleted |
 | Export | Every user-owned table as JSON (no password hash, no session tokens) |
-| Delete account | Password + typing "DELETE". Sessions revoked, user row deleted (everything cascades), storage folder removed. |
+| Delete account | Password + typing "DELETE". Sessions revoked, user row deleted (everything cascades), storage folder removed. The invite they used stays as "used" with no link to them. |

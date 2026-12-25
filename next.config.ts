@@ -2,6 +2,9 @@ import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The shared copy (npm run build:shared / start:shared) builds into its own folder, so running
+  // `npm run build` or the e2e tests never swaps files under the live shared server.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   // sharp is a native module; keep it server-side only.
   serverExternalPackages: ["sharp"],
   poweredByHeader: false,

@@ -1,25 +1,19 @@
-import { PrismaClient } from "@prisma/client";
 import fs from "node:fs";
 import path from "node:path";
+import { TEST_INVITE_NOTE, loadEnv, testDb } from "./db";
 import { TEST_EMAIL } from "./fixtures";
 
 /**
  * Safety net: removes any throwaway e2e accounts (and their photo folders) that a crashed or
- * interrupted test left behind. Only emails matching e2e-<12 hex>@example.com are touched.
+ * interrupted test left behind, plus every invite the tests created. Only emails matching e2e-<12 hex>@example.com are touched.
  */
 export default async function globalTeardown() {
-  // Playwright doesn't load .env; read DATABASE_URL / STORAGE_DIR from it if they aren't set.
-  const envFile = path.resolve(".env");
-  if (fs.existsSync(envFile)) {
-    for (const line of fs.readFileSync(envFile, "utf8").split(/\r?\n/)) {
-      const m = line.match(/^\s*(DATABASE_URL|STORAGE_DIR)\s*=\s*"?([^"]*)"?\s*$/);
-      if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
-    }
-  }
+  loadEnv();
   if (!process.env.DATABASE_URL) return;
 
-  const db = new PrismaClient();
+  const db = testDb();
   try {
+    await db.invite.deleteMany({ where: { note: TEST_INVITE_NOTE } });
     const candidates = await db.user.findMany({ where: { email: { startsWith: "e2e-", endsWith: "@example.com" } }, select: { id: true, email: true } });
     const leftovers = candidates.filter((u) => TEST_EMAIL.test(u.email));
     if (!leftovers.length) return;

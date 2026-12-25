@@ -48,6 +48,7 @@ export default defineConfig({
         // Deterministic runs: no Ollama calls and no background-removal service.
         // TRUST_PROXY lets each test account sign up from its own (made-up) address, so
         // repeated runs don't hit the 30-sign-ups-per-hour limit. Only this test server sets it.
-        env: { AI_ENABLED: "false", BG_REMOVAL_URL: "", TRUST_PROXY: "true" },
+        // INVITE_ONLY matches how the app is shared: every test sign-up uses a fresh invite.
+        env: { AI_ENABLED: "false", BG_REMOVAL_URL: "", TRUST_PROXY: "true", INVITE_ONLY: "true" },
       },
 });

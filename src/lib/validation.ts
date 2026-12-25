@@ -13,6 +13,7 @@ export const registerSchema = z.object({
   name: shortText(80).min(1, "Please enter your name"),
   email: z.email("Please enter a valid email").max(254).transform((e) => e.toLowerCase()),
   password: z.string().min(8, "Password must be at least 8 characters").max(128),
+  inviteCode: z.string().trim().max(40, "That invite code isn't valid, has expired or has already been used.").optional(),
 });
 
 export const loginSchema = z.object({

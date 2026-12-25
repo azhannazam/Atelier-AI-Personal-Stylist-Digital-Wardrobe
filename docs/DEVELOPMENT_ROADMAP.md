@@ -137,12 +137,39 @@ Status: ✅ done and verified · 🟡 done with a noted limitation · ⏳ not st
   - **Verified working:** API validation (other users' ids, duplicates, empty lists, more than 200 ids, malformed ids, CSRF, signed out); keyboard use and labels; mobile layout; planner and history after edits; liked originals; unsaved outfits stay unsaved.
   - **After fixes:** e2e 27 passed and 1 skipped on 2 runs; stress run 54/54; unit tests 39/39.
 
+### Sharing: invite-only sign-up, Tailscale Funnel and CI ✅
+
+- **GitHub Actions** (`.github/workflows/ci.yml`): type check, unit tests, build and the browser tests against a throwaway Postgres on every push and pull request. First run green.
+- **Invite-only sign-up** (`INVITE_ONLY=true`): single-use codes (`ATL-XXXX-XXXX-XXXX`, about 59 bits, stored only as SHA-256) that expire; claimed in the same transaction that creates the user; checked before the email so people without a code can't probe accounts. CLI `npm run invite -- create | list | revoke`. Invite field on the sign-up page, prefilled from invite links.
+- **Sharing** ([SHARING.md](SHARING.md)): `build:shared` / `start:shared` serve a production copy on 127.0.0.1:3200 from its own `.next-shared/` folder, behind Tailscale Funnel. Verified from the public internet that Tailscale replaces a visitor's `X-Forwarded-For` with their real address, so `TRUST_PROXY=true` is safe there.
+- **Independent QA:**
+  - **High (latent):** the launcher could start with open sign-up, because `.env.example` set `INVITE_ONLY="false"` and the launcher only forced it on when `.env` had no such line. Fixed: invite-only now fails closed (only an exact `"false"` turns it off, with a warning), the start-up log prints the mode, and the example line is commented out.
+  - **Medium:** `npm run build`, including the one in `test:e2e`, replaced files under the running shared server. Fixed: the shared copy has its own build folder. Verified by running the full e2e build while the live server kept serving.
+  - **Low:**
+    - CLI options with a missing value were silently ignored; now strict parsing.
+    - An over-long `?invite=` showed a raw validation error; it's now trimmed, with a friendly message.
+    - The invite field wasn't marked or focused on an invite error, and hints weren't linked to their fields. `Field` now links its hint or error with `aria-describedby`.
+    - There were no unit tests for codes; 5 added.
+    - The e2e invite checks could silently skip; they now assert on the test server.
+    - Doc wording on email probing and the README comparison was inaccurate; fixed.
+  - **Verified working:**
+    - Missing, blank, made-up, expired and reused codes are refused, with the same message.
+    - No email probing without a code.
+    - Normalisation (case, spaces, dashes, prefix).
+    - 10 parallel sign-ups with one code give exactly one success, run twice.
+    - Failed sign-ups don't use up the code.
+    - Deleting an account keeps the invite marked "used".
+    - Rate limit, CSRF and cookie flags.
+    - The sign-up page on desktop and mobile.
+  - **After fixes:** unit tests 44/44; e2e 28 passed and 1 skipped; public sign-up refuses requests without a code.
+
 ## Remaining and future work
 
 | Item | Notes |
 |---|---|
 | Accessibility audit | Labelled controls and native dialogs are in place; a formal WCAG audit (screen reader, contrast tooling) hasn't been done |
 | Dependency audit | `npm audit` reports 4 high advisories, all in the Prisma *CLI* chain (`prisma` → `@prisma/config` → `effect`, `deepmerge-ts`), which runs only at build or migrate time with trusted input. The fix is a breaking upgrade to Prisma 8, deferred. The runtime `@prisma/client` isn't in the list |
+| Always-on sharing | The shared copy runs while your PC is on; optional auto-start at login and nightly backups of the database and `storage/` |
 | Multi-instance deploy | Swap the in-memory rate limiter for Redis and local storage for S3 (see SYSTEM_ARCHITECTURE §7) |
 | Pinterest board import | Only via the official API with an approved app and user OAuth |
 | Virtual try-on | Explored and documented (AI_ARCHITECTURE §10); not built, by design |

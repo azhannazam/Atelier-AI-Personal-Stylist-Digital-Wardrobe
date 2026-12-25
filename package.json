@@ -8,6 +8,8 @@
     "dev": "node node_modules/next/dist/bin/next dev --port 3100",
     "build": "node node_modules/next/dist/bin/next build",
     "start": "node node_modules/next/dist/bin/next start --port 3100",
+    "build:shared": "node scripts/start-shared.mjs build",
+    "start:shared": "node scripts/start-shared.mjs",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
     "test": "node node_modules/vitest/vitest.mjs run",
     "test:watch": "node node_modules/vitest/vitest.mjs",
@@ -21,6 +23,7 @@
     "db:generate": "node node_modules/prisma/build/index.js generate",
     "db:seed": "node node_modules/tsx/dist/cli.mjs prisma/seed.ts",
     "db:studio": "node node_modules/prisma/build/index.js studio",
+    "invite": "node node_modules/tsx/dist/cli.mjs scripts/invite.ts",
     "icons": "node node_modules/tsx/dist/cli.mjs scripts/generate-icons.ts"
   },
   "prisma": {

@@ -93,9 +93,15 @@ The app never fakes an AI result. If a model isn't available, it says so.
 | `npm test` | Vitest suite (fashion engine, colour science, taxonomy, retailers, recreate) |
 | `npm run test:e2e` | Builds the app and runs the Playwright browser tests for the main flows (desktop and mobile) |
 | `npm run typecheck` | TypeScript, strict mode |
+| `npm run build:shared` / `start:shared` | Build and run the shared copy on 127.0.0.1:3200, invite-only, in its own `.next-shared/` folder (see [SHARING.md](docs/SHARING.md)) |
+| `npm run invite -- create --note "Name"` | Single-use sign-up invite (`list`, `revoke <id>` too) |
 | `npm run db:up` / `db:deploy` / `db:seed` / `db:studio` | Database helpers |
 
 All scripts call `node node_modules/...` directly, so they work even when the project path contains characters such as `&`.
+
+## Sharing it with friends
+
+Atelier needs a computer that stays on: it runs the AI with Ollama, keeps photos on disk and uses native image tools. That rules out Vercel and Cloudflare Pages without giving up the AI. The free way to share it with a few people is to keep it on your PC and give it a public HTTPS address with **Tailscale Funnel**, with **invite-only sign-up** so only people you invite can create accounts. Setup takes about 10 minutes: see [docs/SHARING.md](docs/SHARING.md).
 
 ## Tech stack (all free and open-source)
 
@@ -110,6 +116,7 @@ Next.js 16 (App Router, Turbopack) · React 19 · TypeScript · Tailwind CSS 4 �
 | [DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) | Tables, relations, indexes, data deletion |
 | [AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md) | Recognition, styling engine, personalisation, Recreate, shopping, chat, model choices, limits |
 | [DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) | Phases 1–7: what was built and tested, what remains |
+| [SHARING.md](docs/SHARING.md) | Sharing with a few friends for free: Tailscale Funnel, invite codes, day-to-day running |
 | [ENVIRONMENT_SETUP.md](docs/ENVIRONMENT_SETUP.md) | Installation, configuration, troubleshooting, **free vs free-tier vs paid** |
 
 ## Privacy at a glance
