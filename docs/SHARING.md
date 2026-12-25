@@ -65,6 +65,67 @@ Without a valid code, sign-up doesn't reveal whether an email already has an acc
 *with* a valid code could still try emails (a refused sign-up doesn't use up the code), limited to
 30 attempts an hour, so only invite people you trust.
 
+## Backups
+
+Your friends' wardrobes live only on your PC, so back them up.
+
+```bash
+npm run backup:install     # nightly at 03:00, or at the next chance if the PC was off or asleep
+npm run backup             # one backup now
+npm run backup:remove      # stop the nightly backups (existing backups are kept)
+```
+
+- Each backup is a dated folder (`2026-12-25_030000`) with `db.dump` (the whole database,
+  `pg_dump` custom format), `storage.tar` (every photo) and `manifest.json` (counts, sizes and
+  the restore command). The dump is read back to check it before the backup counts as done.
+- The newest **14** are kept; older ones are deleted. Only folders named like that are touched.
+- They go to `%USERPROFILE%\Atelier Backups`, outside the project, so deleting the project doesn't
+  delete them. Set `BACKUP_DIR` in `.env` to use another place, ideally an **external drive**:
+  backups on the same disk don't survive that disk failing. Think twice before pointing it at a
+  cloud-synced folder: it would upload your friends' photos to that cloud.
+- A log of every run is in `logs/backup.log`. If a backup fails, `LAST_BACKUP_FAILED.txt`
+  appears in the backup folder with the reason, Task Scheduler retries up to 3 times, 15 minutes
+  apart, and the next successful backup removes the file. Glance at the backup folder now and then.
+- If Docker Desktop is still starting, the backup waits up to 10 minutes for the database.
+- The database and the photos are copied a second or so apart, so a photo uploaded in exactly
+  that moment may be in one and not the other. Harmless in practice.
+
+**Restoring** replaces the current data. First stop everything that uses it, in this order
+(stopping `node.exe` first doesn't work: the auto-start brings it back within 15 seconds):
+
+1. `npm run autostart:remove`
+2. In Task Manager, end the `node.exe` that serves port 3200, and stop the dev server (port 3100)
+   if it's running.
+3. Restore:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows\restore-backup.ps1 -From "C:\Users\you\Atelier Backups\2026-12-25_030000" -Yes
+```
+
+4. `npm run autostart:install`
+
+What the restore does:
+- It refuses to start while anything listens on port 3200 or 3100. Without `-Yes` it only says
+  what it would do.
+- It takes a fresh backup of the current state first.
+- It prepares everything before changing anything live: the photos go into a folder next to the
+  live one, and the database into a brand-new database. A schema that changed since the backup
+  doesn't matter.
+- Then it swaps them in. The previous data is kept: the database as
+  `atelier_before_restore_<time>`, the photos as `storage.before-restore-<time>`. The restore
+  prints how to delete them once you're happy.
+- If any step fails, the earlier steps are undone and the live data stays as it was.
+- Everything comes back as it was at backup time, including sign-ins and invites. Accounts,
+  uploads and invites created after the backup are gone, and revoked invites are open again.
+
+**Checking a backup** without touching anything: restore it under another name into an empty
+folder (both are required), then delete them:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows\restore-backup.ps1 -From "<backup folder>" -Yes -Database restore_test -StorageDir C:\temp\restore-test
+docker exec atelier-db psql -U atelier -d postgres -c "DROP DATABASE restore_test"
+```
+
 ## Day to day
 
 | Task | Command |
@@ -84,6 +145,6 @@ Without a valid code, sign-up doesn't reveal whether an email already has an acc
 - Session cookies are `Secure`, `HttpOnly` and `SameSite=Lax` in production; Funnel provides
   the HTTPS. Cross-site writes are refused (Origin check), as everywhere.
 - Sign-up allows 30 attempts per address per hour; login is limited per email and per address.
-- Everyone's photos are stored in `storage/` on your PC. Back up that folder and the database
-  if your friends' wardrobes matter to them.
+- Everyone's photos are stored in `storage/` on your PC. Backups contain them too, so keep the
+  backup folder as private as the project.
 - Each person can export or delete their account and photos from Settings.

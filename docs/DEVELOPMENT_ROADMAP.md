@@ -162,6 +162,37 @@ Status: ✅ done and verified · 🟡 done with a noted limitation · ⏳ not st
     - Rate limit, CSRF and cookie flags.
     - The sign-up page on desktop and mobile.
   - **After fixes:** unit tests 44/44; e2e 28 passed and 1 skipped; public sign-up refuses requests without a code.
+- **Nightly backups:** `npm run backup:install` (03:00 daily, catches up after the PC was off, retries up to 3 times), `npm run backup`, and `restore-backup.ps1`. Each backup holds a checked `pg_dump`, a tar of `storage/` and a manifest; the newest 14 are kept.
+  - **Independent QA:**
+    - **High:**
+      - A test restore with `-Database` but no `-StorageDir` would have replaced the live photos.
+      - The database was restored before the photos, so a photo failure left them out of step.
+      - `pg_restore --clean` couldn't restore over a schema that had changed since the backup.
+      - **Fixed:** a test restore needs both options and refuses the live photos folder. Restore now prepares everything first: photos in a staging folder, the database in a brand-new database. Then it swaps the photos folder and renames the databases, keeping the old ones, and undoes earlier steps on any failure.
+    - **Medium:**
+      - Task Scheduler always showed success, because `conhost --headless` swallows exit codes. The backup task now runs PowerShell directly, so failures register and are retried, and a `LAST_BACKUP_FAILED.txt` appears.
+      - Neither task retried, and the keep-alive gave up after 15 minutes. It now waits as long as needed for the database.
+      - A trailing `# comment` on `BACKUP_DIR` silently sent backups to the default folder. Fixed with a shared `.env` parser.
+      - The restore's photo folder wasn't git-ignored. Fixed.
+      - Retention counted any date-named folder, and `-Keep 0` deleted everything. Now only complete backups (with manifest and dump) count, ordered by creation time, and `-Keep` must be at least 1.
+      - Restore checked only port 3200; now 3100 too. The docs' stop order was wrong.
+    - **Low:**
+      - The dump copy is now size-checked against the container copy.
+      - The manifest is written without a BOM, and its restore command includes `-Yes`.
+      - Native-command errors are checked everywhere.
+      - `postgres` and template databases are refused.
+      - Restore paths are resolved from the caller's folder, and a trailing backslash is handled.
+      - Restore reads `STORAGE_DIR`.
+      - The shared log is capped on each restart.
+      - Unfinished `.partial` folders are cleaned up.
+      - The docs now note that a restore brings back old sessions and invites. A duplicate `TRUST_PROXY` row is removed.
+  - **Verified after fixes**, against a throwaway Postgres container and a fake project folder:
+    - A live-path restore over a newer schema (an extra table with an FK to `users`, plus a changed row) gave exactly the backup's data, kept the old database and photos, and took a safety backup first.
+    - With a failure injected before the database swap, and separately with a truncated dump, the live database and photos were unchanged, with no leftovers.
+    - The test-restore guards (missing `-StorageDir`, the live folder, `postgres`) refuse.
+    - A test restore with a trailing backslash works.
+    - The scheduler reports a non-zero exit (3) for a failing task.
+    - Nightly task result 0, retry count 3.
 - **Auto-start at login (Windows):** `npm run autostart:install` registers a per-user scheduled task (no window, no admin) that waits for the database, starts the shared copy and restarts it if it stops. Verified: it started after install, and after the server process was killed it was back within 25 seconds, serving the public address.
 
 ## Remaining and future work
@@ -170,7 +201,6 @@ Status: ✅ done and verified · 🟡 done with a noted limitation · ⏳ not st
 |---|---|
 | Accessibility audit | Labelled controls and native dialogs are in place; a formal WCAG audit (screen reader, contrast tooling) hasn't been done |
 | Dependency audit | `npm audit` reports 4 high advisories, all in the Prisma *CLI* chain (`prisma` → `@prisma/config` → `effect`, `deepmerge-ts`), which runs only at build or migrate time with trusted input. The fix is a breaking upgrade to Prisma 8, deferred. The runtime `@prisma/client` isn't in the list |
-| Backups for shared use | Nightly backups of the database and `storage/` once friends rely on it |
 | Multi-instance deploy | Swap the in-memory rate limiter for Redis and local storage for S3 (see SYSTEM_ARCHITECTURE §7) |
 | Pinterest board import | Only via the official API with an approved app and user OAuth |
 | Virtual try-on | Explored and documented (AI_ARCHITECTURE §10); not built, by design |

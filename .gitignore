@@ -16,3 +16,6 @@ test-results/
 playwright-report/
 docs/media/raw/
 logs/
+# Left by restore-backup.ps1: the previous photos, kept in case they're needed.
+/storage.before-restore-*/
+/storage.restoring-*/

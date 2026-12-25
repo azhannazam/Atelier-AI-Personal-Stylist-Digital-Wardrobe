@@ -91,8 +91,8 @@ The app uses **port 3100** on purpose, leaving 3000 free for other projects. To 
 | `INVITE_ONLY` | false | `true`: sign-up needs a single-use invite code ([SHARING.md](SHARING.md)) |
 | `PUBLIC_URL` | (empty) | Public address, used only to print invite links |
 | `TRUST_PROXY` | false | Trust `X-Forwarded-For` for rate limits. Only behind a proxy that sets it, such as Tailscale Funnel (`npm run start:shared` sets it) |
+| `BACKUP_DIR` | `%USERPROFILE%\Atelier Backups` | Where `npm run backup` writes ([SHARING.md](SHARING.md#backups)) |
 | `NEXT_DIST_DIR` | `.next` | Build folder. `build:shared` / `start:shared` use `.next-shared` so other builds can't disturb the shared copy |
-| `TRUST_PROXY` | unset | Set to `true` **only** behind a reverse proxy that sets `X-Forwarded-For`; otherwise clients could spoof their IP to dodge rate limits |
 
 There are no secret API keys. `.env` holds only local connection settings and must not be committed.
 
