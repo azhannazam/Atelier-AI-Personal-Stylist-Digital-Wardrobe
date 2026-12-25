@@ -120,6 +120,7 @@ npm run test:e2e     # build, then Playwright browser tests of the main flows (2
 - A test fails if the app returns a server error (5xx) or the page throws an uncaught error.
 - `npm run test:e2e:only` skips the build (use it when the source hasn't changed since the last build).
 - To test a server that's already running instead: `E2E_BASE_URL=http://localhost:3100 npm run test:e2e:only`. With the AI on, some steps are slower and the chat-notice test is skipped.
+- GitHub Actions runs the same checks on every push and pull request (`.github/workflows/ci.yml`): type check, unit tests, build, then these browser tests against a throwaway Postgres, with the AI off. If a run fails, its Playwright report is attached to the run for 7 days.
 - Failures save a screenshot and a trace in `test-results/`; `npm run test:e2e:report` opens the HTML report.
 - Sign-ups are limited to 30 an hour per address. The test server runs with `TRUST_PROXY=true` and gives each test account its own made-up address, so you can run the suite as often as you like. A server you point `E2E_BASE_URL` at keeps the normal limit, so it allows about one run an hour.
 

@@ -1,5 +1,7 @@
 # Atelier: AI Personal Stylist & Digital Wardrobe
 
+[![Tests](https://github.com/azhannazam/Atelier-AI-Personal-Stylist-Digital-Wardrobe/actions/workflows/ci.yml/badge.svg)](https://github.com/azhannazam/Atelier-AI-Personal-Stylist-Digital-Wardrobe/actions/workflows/ci.yml)
+
 > **Style better with what you own. Buy only what you need.**
 
 Atelier is a full-stack web app (installable as a PWA). You photograph your clothes and it builds a digital wardrobe. It then puts together outfits for you, for the weather, the occasion and your personal style, using only the pieces you actually own.
